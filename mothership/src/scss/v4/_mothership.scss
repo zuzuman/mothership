@@ -1,0 +1,82 @@
+// Mothership-specific pieces not covered by the template.
+.ms-hidden { display: none !important; }
+.ms-muted { color: var(--text-muted); }
+.ms-mono { font-family: var(--font-mono); font-size: 12px; }
+.ms-gap { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.ms-stack > * + * { margin-top: var(--space-4); }
+.ms-right { margin-left: auto; }
+
+// KPI grid: auto-fits any number of manifest KPIs.
+.ms-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.ms-kpi { padding: 14px 16px; }
+.ms-kpi .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--text-muted); }
+.ms-kpi .value { font-size: 22px; font-weight: 700; color: var(--text); margin-top: 4px; letter-spacing: -0.02em; }
+.ms-kpi .hint { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.ms-kpi.tone-red .value { color: var(--red); }
+.ms-kpi.tone-green .value { color: var(--green); }
+.ms-kpi.tone-coral .value { color: var(--primary); }
+
+// Tool cards on dashboard / catalog.
+.ms-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-4); }
+.ms-tool-card { display: flex; flex-direction: column; }
+.ms-tool-card .card-body { flex: 1; }
+.ms-tool-card .desc { color: var(--text-secondary); font-size: 13px; line-height: 1.55; margin-top: 6px; }
+.ms-tool-card .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.ms-tool-card .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.ms-tool-card .mini div { background: var(--bg-surface-secondary); border-radius: var(--radius); padding: 8px; }
+.ms-tool-card .mini b { display: block; font-size: 16px; color: var(--text); }
+.ms-tool-card .mini span { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .3px; }
+
+// Generic view sections.
+.ms-section { margin-bottom: var(--space-4); }
+.ms-section .card-header { gap: var(--space-3); flex-wrap: wrap; }
+.ms-filters { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.ms-filters .form-control { height: 30px; width: auto; min-width: 140px; font-size: 12.5px; }
+.ms-table td.actions { white-space: nowrap; text-align: end; }
+.ms-table tbody tr.clickable { cursor: pointer; }
+.ms-table td { max-width: 420px; }
+.ms-table .truncate { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 1680px) { .ms-table .truncate { max-width: 400px; } }
+.ms-pager { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-color-light); }
+.ms-chart { height: 280px; }
+.ms-text { white-space: pre-wrap; line-height: 1.6; color: var(--text-secondary); font-size: 13.5px; }
+.ms-text h4 { color: var(--text); font-size: 13px; margin: 12px 0 4px; }
+.ms-text ul { padding-left: 18px; margin: 4px 0; }
+.ms-json { background: var(--bg-surface-secondary); border: 1px solid var(--border-color-light); border-radius: var(--radius); padding: 12px; font-family: var(--font-mono); font-size: 12px; max-height: 420px; overflow: auto; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+
+// Key/value detail.
+.ms-kv { display: grid; grid-template-columns: 180px 1fr; gap: 6px 16px; font-size: 13px; }
+.ms-kv dt { color: var(--text-muted); }
+.ms-kv dd { color: var(--text); word-break: break-word; margin: 0; }
+
+// Tabs bar under the page header.
+.ms-tabs { margin-bottom: var(--space-4); }
+
+// Form grid for manifest-driven forms.
+.ms-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3) var(--space-4); align-items: start; }
+.ms-form .full { grid-column: 1 / -1; }
+.ms-form .form-group { margin-bottom: 0; }
+.ms-form-actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
+.form-help { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+
+// Health dots.
+.ms-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--text-disabled); margin-right: 6px; }
+.ms-dot.on { background: var(--green); box-shadow: 0 0 0 3px var(--green-lt); }
+.ms-dot.off { background: var(--red); box-shadow: 0 0 0 3px var(--red-lt); }
+
+// Budget bar.
+.ms-budget { height: 6px; border-radius: 3px; background: var(--border-color-light); overflow: hidden; min-width: 80px; }
+.ms-budget > span { display: block; height: 100%; background: var(--green); }
+.ms-budget.warn > span { background: var(--yellow); }
+.ms-budget.over > span { background: var(--red); }
+
+// Secret reveal box.
+.ms-secret { display: flex; gap: 8px; align-items: center; background: var(--yellow-lt); border: 1px solid var(--yellow); border-radius: var(--radius); padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
+
+// Boot loader (before /api/me resolves).
+body[data-auth="pending"] .main .page-wrapper { opacity: 0; }
+.main .page-wrapper { transition: opacity 120ms; }
+
+// Sidebar process badges stay on one line.
+.nav-link .badge { white-space: nowrap; flex-shrink: 0; }
+.ms-more { padding: 0 8px; }

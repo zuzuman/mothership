@@ -1,0 +1,124 @@
+// Brand layer over the Gentelella tokens. Source of truth: Assets/colors.txt,
+// Assets/manrope.ttf, Assets/lockup-white.svg, Assets/mark-white.svg.
+// Only token values change here, so every template component follows.
+@font-face {
+  font-family: 'Manrope';
+  src: url('/fonts/manrope.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  // Palette (colors.txt)
+  --coral: #F54D46;
+  --coral-dark: #B93933;
+  --slate: #304659;
+  --cream: #F8F7F2;
+  --white: #FFFFFF;
+  --ink: #101E28;
+  --muted: #61717A;
+  --surface: #EEEAE2;
+  --border: #7A8A91;
+  --divider: #D5DDD9;
+  --success: #27654D;
+  --error: #A82D3D;
+  // Aliases used by mothership styles
+  --brand-coral: var(--coral);
+  --brand-slate: var(--slate);
+
+  // Light theme mapped onto template tokens.
+  // Red means danger and lateness only (Law of Similarity): the brand coral stays on the logo, and buttons, links,
+  // focus rings and selected states use the brand slate (white on #304659 is 9.8:1).
+  --primary: var(--slate);
+  --primary-dk: #22333F;
+  --primary-lt: rgba(48, 70, 89, 0.08);
+
+  --sidebar-bg: var(--ink);
+  --sidebar-hover: rgba(248, 247, 242, 0.05);
+  --sidebar-active: rgba(143, 178, 207, 0.16);
+  --sidebar-text: #9AA8AF;
+  --sidebar-text-hover: var(--cream);
+  --sidebar-text-active: var(--white);
+  --sidebar-border: rgba(248, 247, 242, 0.08);
+
+  --body-bg: var(--cream);
+  --bg-surface: var(--white);
+  --bg-surface-secondary: #F4F2EC;
+  --border-color: var(--divider);
+  --border-color-light: #E6EAE8;
+  --border-translucent: rgba(16, 30, 40, 0.08);
+
+  --text: var(--ink);
+  --text-secondary: var(--slate);
+  --text-muted: var(--muted);
+  --text-disabled: #A9B4B9;
+
+  --green: var(--success);
+  --green-lt: rgba(39, 101, 77, 0.09);
+  --red: var(--error);
+  --red-lt: rgba(168, 45, 61, 0.08);
+  --blue: var(--slate);
+  --blue-lt: rgba(48, 70, 89, 0.08);
+
+  --font: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+// Dark theme: ink background, slate-tinted surfaces, cream text.
+[data-theme="dark"] {
+  --sidebar-bg: #0B161E;
+  --body-bg: var(--ink);
+  --bg-surface: #172937;
+  --bg-surface-secondary: #132330;
+  --border-color: rgba(122, 138, 145, 0.35);
+  --border-color-light: rgba(122, 138, 145, 0.18);
+  --border-translucent: rgba(248, 247, 242, 0.08);
+
+  --text: var(--cream);
+  --text-secondary: #C9D2D6;
+  --text-muted: #93A3AB;
+  --text-disabled: #5E6E77;
+
+  // Light slate on the ink background; filled buttons get ink text (7.6:1) below.
+  --primary: #8FB2CF;
+  --primary-dk: #A9C4DB;
+  --primary-lt: rgba(143, 178, 207, 0.16);
+  --green: #5FBF94;
+  --green-lt: rgba(95, 191, 148, 0.14);
+  --red: #F07A88;
+  --red-lt: rgba(240, 122, 136, 0.14);
+  --blue: #8FB2CF;
+  --blue-lt: rgba(143, 178, 207, 0.14);
+}
+[data-theme="dark"] .topbar { background: rgba(16, 30, 40, 0.88); }
+[data-theme="dark"] .btn-primary, [data-theme="dark"] .btn-primary:hover { color: var(--ink); }
+
+// Labels on cards (plans: CORE, GROWTH, ENTERPRISE) are facts, not alerts: neutral grey.
+.kanban-label { background: var(--bg-surface-secondary); color: var(--text-secondary); }
+
+// ---------- logo ----------
+.sidebar-brand { gap: 10px; }
+.sidebar-brand .brand-lockup { height: 22px; width: auto; display: block; }
+.sidebar-brand .brand-mark { display: none; height: 26px; width: 26px; }
+.sidebar-brand .brand-sub {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase;
+  color: var(--coral); border: 1px solid rgba(245, 77, 70, 0.45); border-radius: 4px; padding: 1px 5px;
+}
+@media (min-width: 769px) {
+  body.sidebar-rail .sidebar-brand .brand-lockup,
+  body.sidebar-rail .sidebar-brand .brand-sub { display: none; }
+  body.sidebar-rail .sidebar-brand .brand-mark { display: block; }
+}
+
+// Login: lockup sits on an ink band so the white artwork reads in both themes.
+.ms-auth-brand {
+  margin: -32px -32px 24px; padding: 22px 32px; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--ink); display: flex; align-items: center; gap: 12px;
+}
+.ms-auth-brand img { height: 26px; width: auto; display: block; }
+.ms-auth-brand span { font-size: 11px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--coral); }
+.auth-card .auth-title { color: var(--text); }
+
+// Danger buttons keep the brand error red in both themes (the dark theme
+// lightens --red for text, which would make white button labels unreadable).
+.btn-danger { background: var(--error); border-color: var(--error); color: var(--white); }
+.btn-danger:hover { background: #8E2433; border-color: #8E2433; }
