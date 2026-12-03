@@ -1,0 +1,33 @@
+# Software Requests: open to every team; checks against Finance's software list
+services:
+  software-requests:
+    image: ledgerline-tools:local
+    build: ./tools
+    command: ["node", "dist/software-requests/server.js"]
+    environment:
+      PORT: "4270"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-platform}:${POSTGRES_PASSWORD:-platform}@postgres:5432/platform
+      TOOL_JWT_SECRET: ${TOOL_JWT_SECRET:-dev-secret-change-me}
+      PLATFORM_URL: http://mothership:3000
+      DATA_DIR: /app/data
+      # Dry-run sends and write-backs (until email, Slack and the write switches are set up): files under data/outbox.
+      # Its own writable folder: ./data is mounted read-only, and an approved reply used to fail there (500).
+      OUTBOX_DIR: /app/outbox
+      # Placeholder data (read when a live system is not set up): platform/data/room, mounted read-only
+      DATA_ROOM_DIR: /app/data/room
+      AS_OF: ${AS_OF:-}
+      ENABLED_PROCESSES: ${ENABLED_PROCESSES:-}
+    volumes: ["./data:/app/data:ro", "./data/outbox:/app/outbox"]
+    ports: ["4270:4270"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4270/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  mothership:
+    environment:
+      TOOL_URL_SOFTWARE_REQUESTS: http://software-requests:4270

@@ -1,0 +1,27 @@
+# From Assets/template/.prettierignore, adapted to the platform.
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-server/
+
+# Generated files and data
+*.min.js
+*.min.css
+package-lock.json
+data/
+reports/
+
+# Images and binary files
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.svg
+*.ico
+*.ttf
+*.xlsx
+
+# Logs
+*.log

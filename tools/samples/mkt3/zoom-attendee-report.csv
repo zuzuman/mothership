@@ -1,0 +1,41 @@
+Attendee Report
+Topic,Sample webinar: retainers without the spreadsheet (attendance made up for trying the import)
+Start Time,2026-10-28 11:00:00 CT
+Duration (minutes),60
+
+User Name (Original Name),User Email,Company,Job Title,Registration Time,Join Time,Leave Time,Time in Session (minutes),Attended,Questions,Email Status
+Quentin Mott,quentin.mott@ferrarozelleradvisory.example,Ferraro & Zeller Advisory,Controller,2026-10-24 16:00:00,,,,No,,
+Odette Ambrose,odette.ambrose@callowayhaddadarchitec.example,Calloway + Haddad Architects,Director of Operations,2026-10-16 16:00:00,2026-10-28 16:01:00,2026-10-28 16:18:00,17,Yes,,
+Felix Bramwell,felix.bramwell@oyelaranduarteagency.example,Oyelaran & Duarte Agency,Billing Manager,2026-10-22 16:00:00,2026-10-28 16:01:00,2026-10-28 17:00:00,59,Yes,How long does an import from our old system take?,
+Ian Mott,ian.mott@bellbramwellagency.example,Bell & Bramwell Agency,Head of Finance,2026-10-20 16:00:00,2026-10-28 16:01:00,2026-10-28 17:00:00,59,Yes,How does retainer drawdown show on the client statement?,
+Signe Langford,signe.langford@radcliffewexlerarchite.example,Radcliffe + Wexler Architects,COO,2026-10-22 16:00:00,2026-10-28 16:03:00,2026-10-28 17:00:00,57,Yes,How long does an import from our old system take?,
+Oscar Ambrose,oscar.ambrose@corbindevlinlaw.example,Corbin Devlin Law,Billing Manager,2026-10-20 16:00:00,2026-10-28 16:01:00,2026-10-28 17:00:00,59,Yes,How does retainer drawdown show on the client statement?,
+Noah Calloway,noah.calloway@nakamuracranecpas.example,Nakamura & Crane CPAs,Practice Manager,2026-10-19 16:00:00,2026-10-28 16:00:00,2026-10-28 17:00:00,60,Yes,,
+Greta Crane,greta.crane@devlincastellanoadviso.example,Devlin & Castellano Advisory,Head of Finance,2026-10-17 16:00:00,2026-10-28 16:02:00,2026-10-28 16:13:00,11,Yes,,
+Caleb Sterling,caleb.sterling@ashbyfairbanksagency.example,Ashby & Fairbanks Agency,Finance Director,2026-10-24 16:00:00,,,,No,,
+Milan Oyelaran,milan.oyelaran@whitlocklindgrenagency.example,Whitlock & Lindgren Agency,Office Manager,2026-10-23 16:00:00,,,,No,,
+Harriet Voss,harriet.voss@tanmoreauengineers.example,Tan Moreau Engineers,COO,2026-10-16 16:00:00,2026-10-28 16:01:00,2026-10-28 16:33:00,32,Yes,,
+Victor Castellano,victor.castellano@thackeraymottlaw.example,Thackeray Mott Law,Operations Manager,2026-10-21 16:00:00,2026-10-28 16:02:00,2026-10-28 16:24:00,22,Yes,,
+Victor Castellano,victor.castellano@thackeraymottlaw.example,Thackeray Mott Law,Operations Manager,2026-10-21 16:00:00,2026-10-28 16:27:00,2026-10-28 17:00:00,35,Yes,,
+Elena Iyer,elena.iyer@ruizoyelarancpas.example,Ruiz & Oyelaran CPAs,Head of Finance,2026-10-18 16:00:00,2026-10-28 16:03:00,2026-10-28 16:13:00,10,Yes,,
+Alex Farrow,alex.farrow@ruizabaraadvisory.example,Ruiz & Abara Advisory,Billing Manager,2026-10-16 16:00:00,2026-10-28 16:03:00,2026-10-28 16:20:00,17,Yes,,
+Nadia Yardley,nadia.yardley@whitfieldwhitlockco.example,"Whitfield, Whitlock & Co",Founder,2026-10-21 16:00:00,2026-10-28 16:00:00,2026-10-28 16:22:00,22,Yes,,
+Nadia Yardley,nadia.yardley@whitfieldwhitlockco.example,"Whitfield, Whitlock & Co",Founder,2026-10-21 16:00:00,2026-10-28 16:25:00,2026-10-28 17:00:00,35,Yes,,
+Anders Jessop,anders.jessop@yatesiyerllp.example,Yates & Iyer LLP,Managing Partner,2026-10-23 16:00:00,,,,No,,
+Amara Duarte,amara.duarte@gallaghervanceadvisory.example,Gallagher & Vance Advisory,Head of Finance,2026-10-17 16:00:00,2026-10-28 16:02:00,2026-10-28 16:23:00,21,Yes,,
+Chloe Prior,chloe.prior@ellerymbekiadvisory.example,Ellery & Mbeki Advisory,COO,2026-10-21 16:00:00,2026-10-28 16:00:00,2026-10-28 16:22:00,22,Yes,,
+Chloe Prior,chloe.prior@ellerymbekiadvisory.example,Ellery & Mbeki Advisory,COO,2026-10-21 16:00:00,2026-10-28 16:25:00,2026-10-28 17:00:00,35,Yes,,
+Dalia Novak,dalia.novak@duartegallagherlaw.example,Duarte Gallagher Law,COO,2026-10-17 16:00:00,2026-10-28 16:02:00,2026-10-28 16:33:00,31,Yes,,
+Alex Castell,alex.castell@finchdevlinlaw.example,Finch Devlin Law,COO,2026-10-22 16:00:00,2026-10-28 16:03:00,2026-10-28 17:00:00,57,Yes,How long does an import from our old system take?,
+Ravi Achebe,ravi.achebe@lindqvistingramarchite.example,Lindqvist + Ingram Architects,Director of Operations,2026-10-21 16:00:00,2026-10-28 16:00:00,2026-10-28 16:22:00,22,Yes,,
+Ravi Achebe,ravi.achebe@lindqvistingramarchite.example,Lindqvist + Ingram Architects,Director of Operations,2026-10-21 16:00:00,2026-10-28 16:25:00,2026-10-28 17:00:00,35,Yes,,
+Nadia Abbott,nadia.abbott@eastmaniyeragency.example,Eastman & Iyer Agency,Director of Operations,2026-10-25 16:00:00,,,,No,,Bounced
+Marcus Finch,marcus.finch@tanambroselaw.example,Tan Ambrose Law,Practice Manager,2026-10-22 16:00:00,2026-10-28 16:01:00,2026-10-28 17:00:00,59,Yes,How long does an import from our old system take?,
+Caleb Quill,caleb.quill@ruizpetrovadvisory.example,Ruiz & Petrov Advisory,Operations Manager,2026-10-23 16:00:00,,,,No,,
+Hugo Yardley,hugo.yardley@ashbycastellit.example,Ashby Castell IT,Operations Manager,2026-10-23 16:00:00,,,,No,,
+Victor Quill,victor.quill@thorneashbyco.example,"Thorne, Ashby & Co",Director of Operations,2026-10-22 16:00:00,2026-10-28 16:03:00,2026-10-28 17:00:00,57,Yes,How long does an import from our old system take?,
+Mei Lowell,mei.lowell@petrovitpartners.example,Petrov IT Partners,Practice Manager,2026-10-24 16:00:00,,,,No,,
+Lucas Thackeray,lucas.thackeray@ruizdevlinagency.example,Ruiz & Devlin Agency,Managing Partner,2026-10-16 16:00:00,2026-10-28 16:01:00,2026-10-28 16:23:00,22,Yes,,
+Ian Birch,ian.birch@sinclairmottagency.example,Sinclair & Mott Agency,Director of Operations,2026-10-19 16:00:00,2026-10-28 16:02:00,2026-10-28 17:00:00,58,Yes,,
+Lucas Underhill,lucas.underhill@humeoyelaranlaw.example,Hume Oyelaran Law,Office Manager,2026-10-22 16:00:00,2026-10-28 16:03:00,2026-10-28 17:00:00,57,Yes,How long does an import from our old system take?,
+Priya Natarajan,priya@hollins-grant.example,Hollins Grant Architects,Practice Manager,,2026-10-28 16:00:00,2026-10-28 16:58:00,58,Yes,Can we import open invoices from Excel?,

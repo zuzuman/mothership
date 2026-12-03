@@ -1,0 +1,9 @@
+Customer,Contact Person,E-mail,Tel.,Billing Address,VAT No,Terms,Curr
+"Harbor Point Marine, LLC",Dana Whitfield,ap@harborpoint.example,(617) 555-0142,"14 Wharf St, Boston MA 02110",EIN 04-3345121,30 days,USD
+Kessler Dental Group,Mark Kessler,mark@kesslerdental.example; billing@kesslerdental.example,617-555-0199,"200 Main St, Newton MA 02458",,Net 45,
+Orchard Lane Bakery,Priya Shah,priya@orchardlane.example,,"9 Orchard Ln, Salem MA 01970",,due on receipt,usd
+Bluefin Logistics Inc.,Tom Baker,ap@bluefin.example,,"1 Harbor Rd, Quincy MA 02169",,Net30,USD
+Bluefin Holdings,Tom Baker,ap@bluefin.example,,"1 Harbor Rd, Quincy MA 02169",,Net30,USD
+Morrow & Sons Builders,Ellen Morrow,ellen.morrow@morrowbuild,,"77 Elm St, Waltham MA 02451",,30,USD
+Northfield Pediatrics,Sam Ortiz, SOrtiz@NorthfieldPeds.example ,,"5 Pine St, Lowell MA 01852",,Net 30,CAD
+,No Name,someone@nowhere.example,,,,,

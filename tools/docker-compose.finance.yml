@@ -1,0 +1,58 @@
+# Finance: collections, cash matching, close, KPIs, software spend, renewals, forecast
+services:
+  finance:
+    image: ledgerline-tools:local
+    build: ./tools
+    command: ["node", "dist/finance/server.js"]
+    # Every live-system credential in .env reaches the tool, so a new connector needs no compose change.
+    # Secrets only the mothership may hold are blanked under environment (it wins over env_file).
+    env_file: [{ path: .env, required: false }]
+    environment:
+      PORT: "4210"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-platform}:${POSTGRES_PASSWORD:-platform}@postgres:5432/platform
+      TOOL_JWT_SECRET: ${TOOL_JWT_SECRET:-dev-secret-change-me}
+      PLATFORM_URL: http://mothership:3000
+      DATA_DIR: /app/data
+      LITELLM_MASTER_KEY: ""
+      AUTH_SECRET: ""
+      OPENAI_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+      OPENROUTER_API_KEY: ""
+      GEMINI_API_KEY: ""
+      # Placeholder data (read when a live system is not set up): platform/data/room, mounted read-only
+      DATA_ROOM_DIR: /app/data/room
+      AS_OF: ${AS_OF:-}
+      ENABLED_PROCESSES: ${ENABLED_PROCESSES:-}
+      # Live connectors (optional; empty = read the data room export)
+      HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}
+      ZENDESK_SUBDOMAIN: ${ZENDESK_SUBDOMAIN:-}
+      ZENDESK_EMAIL: ${ZENDESK_EMAIL:-}
+      ZENDESK_API_TOKEN: ${ZENDESK_API_TOKEN:-}
+      QBO_REALM_ID: ${QBO_REALM_ID:-}
+      QBO_ACCESS_TOKEN: ${QBO_ACCESS_TOKEN:-}
+      QBO_REFRESH_TOKEN: ${QBO_REFRESH_TOKEN:-}
+      QBO_CLIENT_ID: ${QBO_CLIENT_ID:-}
+      QBO_CLIENT_SECRET: ${QBO_CLIENT_SECRET:-}
+      DATA_REFRESH_MINUTES: ${DATA_REFRESH_MINUTES:-15}
+      # Collections daily run and outbox (dry run: files under data/outbox)
+      DAILY_RUN_AT: ${DAILY_RUN_AT:-}
+      AI_TICKETS: ${AI_TICKETS:-}
+      OUTBOX_DIR: /app/outbox
+      QBO_ENV: ${QBO_ENV:-production}
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      PRODUCT_USAGE_URL: ${PRODUCT_USAGE_URL:-}
+      PRODUCT_API_TOKEN: ${PRODUCT_API_TOKEN:-}
+    volumes: ["./data:/app/data:ro", "./data/outbox:/app/outbox"]
+    ports: ["4210:4210"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4210/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  mothership:
+    environment:
+      TOOL_URL_FINANCE: http://finance:4210

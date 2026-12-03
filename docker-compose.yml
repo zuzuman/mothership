@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-platform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-platform}
+      POSTGRES_DB: platform
+    ports: ["${POSTGRES_PORT:-5433}:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-platform} -d platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Zero-key OpenAI-compatible mock backend for local testing and demo verification.
+  mock-llm:
+    image: node:24-alpine
+    command: ["node", "/app/mock-server.mjs"]
+    volumes: ["./llm-proxy/mock-server.mjs:/app/mock-server.mjs:ro"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4099/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # LLM layer: one OpenAI-compatible endpoint for all providers, with spend tracking.
+  llm-proxy:
+    image: ghcr.io/berriai/litellm:main-stable
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-platform}:${POSTGRES_PASSWORD:-platform}@postgres:5432/platform
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      STORE_MODEL_IN_DB: "True"
+    volumes: ["./llm-proxy/config.yaml:/app/config.yaml:ro"]
+    ports: ["4000:4000"]
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+    depends_on:
+      postgres: { condition: service_healthy }
+      mock-llm: { condition: service_healthy }
+
+  mothership:
+    build: ./mothership
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-platform}:${POSTGRES_PASSWORD:-platform}@postgres:5432/platform
+      LLM_PROXY_URL: http://llm-proxy:4000
+      LLM_PROXY_PUBLIC_URL: ${LLM_PROXY_PUBLIC_URL:-http://localhost:4000}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      AUTH_SECRET: ${AUTH_SECRET:-dev-auth-secret-change-me}
+      TOOL_JWT_SECRET: ${TOOL_JWT_SECRET:-dev-secret-change-me}
+      TOOL_POLL_MS: ${TOOL_POLL_MS:-15000}
+      ENABLED_PROCESSES: ${ENABLED_PROCESSES:-}
+      # Public links and forms (software request link, unsubscribe, tracked links, SendGrid events)
+      PUBLIC_RATE_PER_HOUR: ${PUBLIC_RATE_PER_HOUR:-30}
+      PUBLIC_MAX_BODY: ${PUBLIC_MAX_BODY:-20000}
+      PEOPLE_TOOL: ${PEOPLE_TOOL:-software-requests}
+      PEOPLE_SYNC_MINUTES: ${PEOPLE_SYNC_MINUTES:-60}
+    ports: ["3000:3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    depends_on:
+      postgres: { condition: service_healthy }
+      llm-proxy: { condition: service_healthy }
+
+  # Tools: drop a docker-compose.<tool>.yml into tools/ (see tools/README.md).
+  # scripts/up.sh picks it up; the mothership discovers it via TOOL_URL_*.
+
+volumes:
+  pgdata:

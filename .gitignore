@@ -1,0 +1,12 @@
+.env
+node_modules/
+dist/
+.idea
+dist-server/
+.DS_Store
+# Live AI test reports may quote customer data
+reports/
+data/.decisions.json
+
+# Collections outbox (dry run): emails and the QuickBooks apply-payment list
+data/outbox/
