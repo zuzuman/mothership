@@ -2,6 +2,7 @@
 // says how their output appears on Today, Boards, Customers and Insights.
 import { customerContext } from "../lib/context.js";
 import { cfg } from "../lib/platform.js";
+import { ticketTextToAi } from "../lib/llm.js";
 import { financeRoutes } from "./ai-views.js";
 import type { ViewsOf } from "../lib/tool.js";
 import { usd, pctTxt, signedPct, plural } from "../lib/views/format.js";
@@ -90,6 +91,8 @@ function cashMeter(r: any, threshold: number): V {
 // Routine reminders are one work item (the daily batch); every exception is its own item.
 const collections: WorkDef = {
   process: "FIN-1",
+  // A held row's reasons quote the customer's ticket: AI explains it only once legal allows ticket text (AI_TICKETS=on).
+  noAi: (r) => Boolean(r.hold_ticket) && !ticketTextToAi(),
   kind: {
     kind: "collection", label: "Collections", plural: "Collections", team: FIN, icon: "receipt",
     help: "Only what needs a person: the 50 largest accounts, final reminders, escalations, disputes and cash that may already pay the invoice. Routine reminders go out as one daily batch.",
@@ -159,7 +162,7 @@ const collectionsBatch: WorkDef = {
   key: (r) => r.key,
   map: (r) => ({
     title: `Today's reminders: ${r.count} emails, ${usd(r.amount, true)}`,
-    summary: `${r.by_stage} · account managers get a heads-up first`,
+    summary: `${r.by_stage} · account managers are told first; emails go after ${r.cutoff ?? "12:00"}`,
     priority: "high", score: 1000, amount: r.amount, lane: "batch",
     tags: ["daily batch", r.mode],
     // One click clears dozens: first in its owner's "Next up".
@@ -173,7 +176,7 @@ const collectionsBatch: WorkDef = {
         groups: (r.groups ?? []).map((g: any, i: number) => ({ label: g.stage, value: num(g.amount), count: num(g.count), tone: /card/i.test(g.stage) ? "yellow" as const : "" as const, open: i === 0, rows: (g.lines ?? []).slice(0, 300) })) } : null,
     ),
     facts: [seen(fact("Emails", r.count, "number")), seen(fact("Amount", r.amount, "currency")), seen(fact("Account managers told", r.ams, "number")), fact("Delivery", r.mode)],
-    actions: [{ ...act.approve("Send today's batch", "Writes every email to the outbox and tells each account manager."), variant: "primary" as const }, act.hold("Not today", "Nothing is sent; the batch comes back tomorrow.")],
+    actions: [{ ...act.approve("Send today's batch", "Account managers are told first (if the daily run hasn't already); the emails go out after the cut-off, minus any invoice someone holds before then."), variant: "primary" as const }, act.hold("Not today", "Nothing is sent; the batch comes back tomorrow.")],
   }),
   onDecide: async (_r, d, call) => { if (d.status === "approved") await call("/fin1/batch/approve", { method: "POST", body: {} }); },
 };

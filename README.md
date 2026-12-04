@@ -50,10 +50,10 @@ customer page). Empty it to see every process.
 Every morning (`DAILY_RUN_AT=07:00`, US Central) or on **Run now**, the finance tool:
 
 1. posts the receipts the matcher is sure of (0.85+; 100% right on 1,478 past receipts) to the QuickBooks apply-payment list;
-2. reads open tickets of customers who owe money (rules; AI too when `AI_TICKETS` is allowed: ticket text needs a DPA);
+2. reads every ticket of customers who owe money, open or closed (a dispute marked "solved" while the invoice is unpaid still counts; a closed legal, regulator or chargeback ticket always does). Rules only: AI reads ticket text only with `AI_TICKETS=on`, which waits for legal's data processing agreement;
 3. puts every unpaid invoice at the collections-policy step: courtesy note 5 days before due, 7, 21, 45 days, escalate at 90;
-4. takes out what must not be chased: cash that may already pay it, invoices the customer disputes, customers with an open escalation;
-5. puts routine reminders in **one batch** (one click on Today, or `fin1_batch_mode = auto`) and tells each account manager first;
+4. takes out what must not be chased: cash that may already pay it, invoices the customer disputes, customers with an escalation;
+5. tells each account manager which reminders will go to their accounts, then puts them in **one batch** (one click on Today, or `fin1_batch_mode = auto`). Approved reminders go out only after the cut-off (`fin1_heads_up_cutoff`, 12:00), minus any invoice a person holds before then;
 6. leaves only the exceptions for a person: the 50 largest accounts, final reminders, 90+ days, write-offs due, no billing contact.
 
 Nothing threatens suspension or legal action without the VP Finance (blocked at approval). Everything "sent" is a file in

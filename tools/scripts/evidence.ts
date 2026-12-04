@@ -3,6 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { daysBetween } from "../lib/clock.js";
 import { data } from "../lib/data/hub.js";
+import { invoicesQuoted } from "../lib/context.js";
 import { collectionsQueue, policy } from "../finance/fin1-collections.js";
 import { suggest } from "../finance/fin2-cash.js";
 
@@ -10,6 +11,11 @@ const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const hub = await data();
 const p = await policy(hub);
 const q = await collectionsQueue();
+// Every unpaid invoice a ticket quotes, open or solved: a "solved" dispute on an unpaid invoice is still a dispute.
+const quotedUnpaid = [...new Set(hub.tickets.flatMap(invoicesQuoted))].filter((id) => q.some((r) => r.invoice_id === id));
+const solvedDisputes = quotedUnpaid.filter((id) => hub.tickets.some((t) => invoicesQuoted(t).includes(id) && /solved|closed/i.test(t.status)));
+// The seven the 4 Dec review found in the batch: four solved disputes, two chargebacks (one also a regulator complaint), an unpaid refund.
+const reviewWrongChases = ["INV-25757", "INV-25764", "INV-25750", "INV-25834", "INV-25769", "INV-25973", "INV-25854"];
 const lane = (l: string) => q.filter((r) => r.lane === l);
 const sumAmt = (rs: typeof q) => rs.reduce((s, r) => s + (r.amount ?? 0), 0);
 const pastDue = hub.invoices.filter((i) => /open|overdue|payment_failed/i.test(i.status) && i.due_date < hub.asOf);
@@ -40,9 +46,9 @@ const lines = [
   `| | Invoices | Amount |`,
   `|---|---|---|`,
   `| Past due in the ledger (open, overdue, failed card) | ${pastDue.length} | ${usd(pastDue.reduce((s, i) => s + (i.amount ?? 0), 0))} |`,
-  `| Sent today as one batch (one click, or automatic) | ${lane("batch").length} | ${usd(sumAmt(lane("batch")))} |`,
+  `| In today's batch (one click, or automatic; out after the account managers' cut-off) | ${lane("batch").length} | ${usd(sumAmt(lane("batch")))} |`,
   `| Need a person (top 50, final reminder, 90+ days, write-off soon, no contact) | ${lane("person").length} | ${usd(sumAmt(lane("person")))} |`,
-  `| On hold: dispute or open escalation | ${lane("hold").length} | ${usd(sumAmt(lane("hold")))} |`,
+  `| On hold: dispute or escalation (open or closed ticket) | ${lane("hold").length} | ${usd(sumAmt(lane("hold")))} |`,
   `| Check cash first: an unapplied receipt may already pay it | ${lane("cash").length} | ${usd(sumAmt(lane("cash")))} |`,
   `| Not yet (1-6 days late) | ${lane("scheduled").length} | ${usd(sumAmt(lane("scheduled")))} |`,
   ``,
@@ -53,7 +59,10 @@ const lines = [
   `| Check | Before (1 Dec review) | Now |`,
   `|---|---|---|`,
   `| Failed card invoices on the list | 0 of 16 | ${q.filter((r) => r.stage_id === "card").length} of 16 |`,
-  `| Invoice disputes held (customer quotes the invoice) | 1 of 3 | ${["INV-25730", "INV-25811", "INV-25822"].filter((id) => q.find((r) => r.invoice_id === id)?.lane === "hold").length} of 3 |`,
+  `| Invoice disputes held, open or solved ticket (customer quotes the invoice) | 1 of 3 (open tickets only) | ${quotedUnpaid.filter((id) => q.find((r) => r.invoice_id === id)?.lane === "hold").length} of ${quotedUnpaid.length} (${solvedDisputes.length} on tickets marked solved) |`,
+  `| Wrong chases the 4 Dec review found in the batch (solved disputes, closed chargebacks, a regulator complaint, an unpaid refund) | 7 of 7 in the batch | ${reviewWrongChases.filter((id) => q.find((r) => r.invoice_id === id)?.lane === "batch").length} of 7 in the batch |`,
+  `| Account managers told before any reminder goes | after, in the same call | before: heads-up at the daily run, emails after the cut-off (tested) |`,
+  `| Ticket text to AI without legal's data processing agreement | on by default | off unless AI_TICKETS=on; ticket fields stripped from every AI call (tested) |`,
   `| Drafts threatening suspension or a collections agency | 4 | ${q.filter((r) => /suspen|collections agency/i.test(r.draft_body)).length} |`,
   `| Drafts with unfilled {{placeholders}} | 4 | ${q.filter((r) => /\{\{/.test(r.draft_body)).length} |`,
   `| Invoices at a stage the policy doesn't have | 21 of 38 | 0 (tested) |`,
@@ -79,8 +88,8 @@ const lines = [
   ``,
   `## Where it still gets things wrong`,
   ``,
-  `- **Vague tickets.** Rules hold Eastman & Wexler (an auditor question) and Ambrose & Lowell (a high-priority bug) as escalations. Both may be unrelated to paying; the account manager decides. Tickets titled "???" or "URGENT" need their body read: the AI pass does that when AI_TICKETS is allowed.`,
-  `- **Ticket text and AI.** The SLA policy says ticket content must not go to a new vendor without a data processing agreement. Until legal approves one, set AI_TICKETS=off and the tool runs on rules only.`,
+  `- **Vague tickets.** Rules hold Eastman & Wexler (an auditor question) and Ambrose & Lowell (a high-priority bug) as escalations. Both may be unrelated to paying; the account manager decides. Tickets titled "???" or "URGENT" need their body read: the AI pass does that once legal approves and AI_TICKETS=on.`,
+  `- **Ticket text and AI.** The SLA policy says ticket content must not go to a new vendor without a data processing agreement. Until legal approves one the tool runs on rules only: AI_TICKETS is off unless set to on.`,
   `- **Nothing is really sent.** Emails and the QuickBooks apply-payment list are files in data/outbox (dry run) until Gmail and QuickBooks are connected.`,
   `- **A snapshot, not a stream.** The data room is one day (31 Oct). Live, the daily run would see payments land and invoices move stage day by day.`,
   `- **Payment links** are a placeholder URL (FIN1_PAY_LINK) until the real Stripe payment-link format is confirmed.`,

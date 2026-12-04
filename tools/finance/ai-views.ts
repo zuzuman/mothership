@@ -15,7 +15,7 @@ import { outboxMode, postPayment } from "./daily-run.js";
 import { cashQueue } from "./fin2-cash.js";
 import { money, sum } from "../lib/tool.js";
 import { collectionsQueue, policy } from "./fin1-collections.js";
-import { approveBatch, batch, dailyRun } from "./daily-run.js";
+import { approveBatch, batch, dailyRun, headsUpCutoff, releaseDue } from "./daily-run.js";
 
 const Plan = z.object({
   assessment: z.string(),
@@ -66,7 +66,7 @@ export function financeRoutes(app: Hono<ToolEnv>) {
     const stages = new Map<string, number>();
     for (const r of b) stages.set(r.stage, (stages.get(r.stage) ?? 0) + 1);
     const ams = new Set(b.map((r) => r.owner).filter(Boolean)).size;
-    return c.json([{ key: `batch-${new Date().toISOString().slice(0, 10)}-${b.map((r) => r.key).sort().join("|").split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36)}`, count: b.length, amount: money(sum(b, (r) => r.amount)), ams, mode: outboxMode(),
+    return c.json([{ cutoff: headsUpCutoff(), key: `batch-${new Date().toISOString().slice(0, 10)}-${b.map((r) => r.key).sort().join("|").split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36)}`, count: b.length, amount: money(sum(b, (r) => r.amount)), ams, mode: outboxMode(),
       by_stage: [...stages].map(([k, n]) => `${n} ${k.toLowerCase()}`).join(", "),
       lines: b.map((r) => `${r.customer_name}: ${r.invoice_id}, ${usd(r.amount, true)}, ${r.stage.toLowerCase()} to ${r.billing_contact.replace(/ <.*/, "")}`), rows: b.map((r) => r.key),
       // The same emails grouped by policy step (largest amount first), and who hears first: what the screen draws.
@@ -74,6 +74,7 @@ export function financeRoutes(app: Hono<ToolEnv>) {
       managers: [...b.reduce((m, r) => m.set(r.owner || "no account manager", (m.get(r.owner || "no account manager") ?? 0) + 1), new Map<string, number>())].map(([name, count]) => ({ name, count })).sort((x, y) => y.count - x.count) }]);
   });
   app.post("/fin1/batch/approve", async (c) => c.json(await approveBatch(c.get("user"))));
+  app.post("/fin1/batch/release", async (c) => c.json(await releaseDue(c.get("user"))));
   app.post("/fin1/run", async (c) => c.json(await dailyRun(c.get("user"))));
   app.get("/fin1/outbox", async (c) => c.json(listOutbox(String(c.req.query("day") ?? new Date().toISOString().slice(0, 10)))));
   app.post("/fin2/post", async (c) => {

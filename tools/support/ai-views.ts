@@ -4,7 +4,7 @@
 import type { Hono } from "hono";
 import { z } from "zod";
 import { data } from "../lib/data/hub.js";
-import { aiJson, writtenBy } from "../lib/llm.js";
+import { aiJson, ticketTextToAi, writtenBy } from "../lib/llm.js";
 import type { ToolEnv } from "../lib/platform.js";
 import { cluster, keywords, Search } from "../lib/text.js";
 import { memo } from "../lib/tool.js";
@@ -36,10 +36,10 @@ export function supportRoutes(app: Hono<ToolEnv>) {
     const hub = await data();
     const tickets = hub.tickets.filter((t) => gap.ticket_ids.includes(t.ticket_id)).slice(0, 12).map((t) => ({ subject: t.subject, body: t.description.slice(0, 600) }));
     const res = await aiJson({
-      process: "SUP-3", user: c.get("user"), schema: Article, maxTokens: 1200,
+      process: "SUP-3", user: c.get("user"), schema: Article, maxTokens: 1200, ticketText: true,
       system: `${productLine(hub)} Write a help-centre article for Ledgerline that answers what these tickets ask. Plain steps, short paragraphs. Use the billing change note for how billing works today. Where the tickets and the note do not say how something works, do not invent it: list it under open_questions for the product team.`,
       input: { tickets, billing_change_note: hub.doc("billing_engine_rewrite_2026.md").slice(0, 2500) },
-      fallback: () => ({ title: `How to: ${gap.examples[0]}`, body: `Customers ask:\n${gap.examples.map((e) => `- ${e}`).join("\n")}\n\n(Write the answer here.)`, open_questions: ["AI unavailable: written from the ticket subjects only"] }),
+      fallback: () => ({ title: `How to: ${gap.examples[0]}`, body: `Customers ask:\n${gap.examples.map((e) => `- ${e}`).join("\n")}\n\n(Write the answer here.)`, open_questions: [ticketTextToAi() ? "AI unavailable: written from the ticket subjects only" : "Ticket text stays out of AI until legal approves a data processing agreement: written from the ticket subjects only"] }),
     });
     return c.json({ ...res.data, written_by: writtenBy(res) });
   });

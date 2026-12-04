@@ -4,13 +4,13 @@
 //      (Jul-Oct 2026) they agree with the agent's category 64% of the time and pick the same person 70%
 //      (rules v1: 51% and 9% of bugs reaching the technical specialist).
 //   2. AI classifies every open ticket in the background (batches of 15, cached per ticket) when AI may read
-//      ticket text (AI_TICKETS is not "off"). Routing uses the AI category when it is confident, else rules v2.
+//      ticket text (AI_TICKETS=on, set only after legal approves a data processing agreement). Routing uses the AI category when it is confident, else rules v2.
 //   3. Agreement with the agents' own tags is measured continuously (/sup1/accuracy), and every "Triage wrong"
 //      decision counts against it.
 import { z } from "zod";
 import { data } from "../lib/data/hub.js";
 import type { Ticket } from "../lib/data/schema.js";
-import { aiJson } from "../lib/llm.js";
+import { aiJson, TICKET_AI_OFF, ticketTextToAi } from "../lib/llm.js";
 import { getRecords, putRecord } from "../lib/store.js";
 import { Search } from "../lib/text.js";
 import type { Article } from "../lib/data/schema.js";
@@ -70,7 +70,7 @@ export interface AiTriage { ticket_id: string; category: Cat; priority: "urgent"
 const cache = new Map<string, AiTriage>();
 let loaded: Promise<void> | null = null;
 const load = () => (loaded ??= getRecords<AiTriage>("support", "triage-ai").then((rs) => { for (const r of rs) cache.set(r.ticket_id, r); }).catch(() => undefined));
-export const aiAllowed = () => String(process.env.AI_TICKETS ?? "").toLowerCase() !== "off";
+export const aiAllowed = () => ticketTextToAi();
 export async function aiTriageOf(id: string) { await load(); return cache.get(id); }
 export async function aiTriageAll() { await load(); return cache; }
 
@@ -118,7 +118,7 @@ confidence: 0 to 1. reason: a few words. Use the ticket id given.`;
 
 /** Classify tickets with AI (15 per call), store the answers, return how many were classified. */
 export async function aiTriage(tickets: Ticket[], user?: { sub: string; team: string }) {
-  if (!aiAllowed()) return { classified: 0, skipped: "AI_TICKETS=off: ticket text may not go to an AI vendor without a data processing agreement" };
+  if (!aiAllowed()) return { classified: 0, skipped: TICKET_AI_OFF };
   await load();
   let classified = 0, failed = 0, model = "";
   for (let i = 0; i < tickets.length; i += 15) {

@@ -14,7 +14,7 @@ import { writeText } from "../lib/outbox.js";
 import { addMonths } from "../lib/clock.js";
 import { productLine } from "../lib/company.js";
 import { data } from "../lib/data/hub.js";
-import { aiJson, aiProviders, writtenBy } from "../lib/llm.js";
+import { aiJson, aiProviders, ticketTextToAi, writtenBy } from "../lib/llm.js";
 import { cfg, type ToolEnv } from "../lib/platform.js";
 import { every, localNow } from "../lib/schedule.js";
 import { getRecord, getRecords, putRecord } from "../lib/store.js";
@@ -79,7 +79,7 @@ export async function writePost(b: { topic?: string; keywords?: string; audience
   // The real questions about it (no names or emails), the current help articles, the voice of the best-read posts.
   const webinarQs = (await getRecords<{ questions: string }>(TOOL, "attendee")).flatMap((a) => String(a.questions ?? "").split(" | ")).filter(Boolean);
   const ask = [
-    ...hub.tickets.map((t) => t.description), ...hub.leads.filter((l) => l.message && classifyLead(l, false).class === "prospect").map((l) => l.message), ...hub.deal_notes.map((n) => n.text), ...webinarQs,
+    ...(ticketTextToAi() ? hub.tickets.map((t) => t.description) : []), ...hub.leads.filter((l) => l.message && classifyLead(l, false).class === "prospect").map((l) => l.message), ...hub.deal_notes.map((n) => n.text), ...webinarQs,
   ].map((t) => String(t).replace(/\S+@\S+/g, "[email]").replace(/\n+/g, " ").slice(0, 400));
   const questions = new Search(ask.map((text, i) => ({ i, text })), (x) => x.text).search(q, 12).filter((h) => h.score >= 3).map((h) => h.item.text);
   // The help articles about the topic. Those last updated before the March 2026 billing rewrite may describe the old

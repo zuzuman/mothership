@@ -7,6 +7,7 @@ import { num, passed, visuals, when, type V } from "../lib/views/visual.js";
 import { act, customerOf, fact, seen, type WorkDef } from "../lib/views/work.js";
 import { sendMail, zendeskWrite } from "../lib/actions/index.js";
 import { cfg } from "../lib/platform.js";
+import { ticketTextToAi } from "../lib/llm.js";
 import { replyOnTicket } from "./automation.js";
 
 const SUP = "support";
@@ -75,7 +76,7 @@ const tickets: WorkDef = {
     };
   },
   context: (r, call) => call(`/sup1/evidence/${encodeURIComponent(r.ticket_id)}`),
-  noAi: () => String(process.env.AI_TICKETS ?? "").toLowerCase() === "off",
+  noAi: () => !ticketTextToAi(),
   ai: [
     // Every ticket can get a reply drafted; a person always checks it before it goes (Approve reply). A sensitive one gets a
     // short, careful reply for the Head of Support. What to check, and the articles used, show beside the draft, not in it.
@@ -290,4 +291,4 @@ views["SUP-1"]!.work = [tickets, acks];
 views["SUP-1"]!.insights = [...(views["SUP-1"]!.insights ?? []), { id: "sup1-accuracy", title: "Triage: how often it agrees with the agent", topic: "Quality of the tools", kind: "table", source: "/sup1/accuracy", order: 12,
   description: "Category and person (billing specialist, technical specialist, generalist) against the category agents tagged in Zendesk, Jul-Oct 2026.",
   map: (a) => ({ columns: [{ key: "how", label: "Triage by" }, { key: "tickets", label: "Tickets", format: "number" }, { key: "category_agrees", label: "Same category", format: "percent" }, { key: "same_person", label: "Same person", format: "percent" }, { key: "bugs_to_technical", label: "Bugs reaching the technical specialist" }],
-    rows: [{ how: "Rules v1 (before)", ...a.rules_v1 }, { how: "Rules v2 (now, fallback)", ...a.rules_v2 }, { how: a.ai_enabled ? "AI (where it has read the ticket)" : "AI (off: AI_TICKETS=off)", ...a.ai }] }) }];
+    rows: [{ how: "Rules v1 (before)", ...a.rules_v1 }, { how: "Rules v2 (now, fallback)", ...a.rules_v2 }, { how: a.ai_enabled ? "AI (where it has read the ticket)" : "AI (off until legal approves: AI_TICKETS=off)", ...a.ai }] }) }];

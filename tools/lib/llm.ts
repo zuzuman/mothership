@@ -160,8 +160,23 @@ export function plainReason(error: string): string {
   if (/timeout|timed out|aborted/i.test(e)) return "AI timed out";
   if (/cut off/i.test(e)) return "AI answer was too long";
   if (/fetch failed|ENOTFOUND|ECONNREFUSED|EAI_AGAIN|network/i.test(e)) return "no connection to the AI service";
+  if (/AI_TICKETS/.test(e)) return "ticket text kept from AI until legal approves";
   if (/\b5\d\d\b/.test(e)) return "AI service error";
   return "AI unavailable";
+}
+
+// Ticket text (subjects, bodies, quotes) holds card fragments, bank details and client lists. The SLA policy:
+// it may not go to a new vendor without a data processing agreement approved by legal. So it is OFF unless
+// AI_TICKETS=on, which an admin sets only after legal approves the agreement. Empty, unset or anything else = off.
+export const ticketTextToAi = () => /^(on|true|yes|1)$/i.test(String(process.env.AI_TICKETS ?? "").trim());
+export const TICKET_AI_OFF = "ticket text stays out of AI until legal approves a data processing agreement (AI_TICKETS=on)";
+const TICKET_TEXT_KEYS = new Set(["subject", "description", "body", "quote", "text", "ticket_text", "last_message"]);
+/** A copy of an AI input with ticket text removed: every object carrying a ticket_id loses its text fields. */
+export function withoutTicketText<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(withoutTicketText) as T;
+  if (!v || typeof v !== "object") return v;
+  const isTicket = "ticket_id" in (v as object);
+  return Object.fromEntries(Object.entries(v as object).filter(([k]) => !(isTicket && TICKET_TEXT_KEYS.has(k))).map(([k, x]) => [k, withoutTicketText(x)])) as T;
 }
 
 export async function aiJson<S extends z.ZodTypeAny>(opts: {
@@ -169,7 +184,15 @@ export async function aiJson<S extends z.ZodTypeAny>(opts: {
   fallback: () => z.infer<S>; maxTokens?: number; temperature?: number;
   /** Use only this provider (the AI test button). */
   only?: string;
+  /** The input is built from ticket text: without AI_TICKETS=on no provider is called and the rules answer runs. */
+  ticketText?: boolean;
 }): Promise<AiResult<z.infer<S>>> {
+  if (opts.ticketText && !ticketTextToAi()) {
+    LOG.push({ at: new Date().toISOString(), process: opts.process, ms: 0, provider: "none", model: "rules", source: "rules", cached: false, error: TICKET_AI_OFF });
+    return { data: opts.fallback(), source: "rules", model: "rules", error: TICKET_AI_OFF, ms: 0 };
+  }
+  // Belt and braces: whatever a caller passes, ticket records lose their text unless ticket AI is on.
+  if (!ticketTextToAi()) opts = { ...opts, input: typeof opts.input === "string" ? opts.input : withoutTicketText(opts.input) };
   const m = getManifest();
   const tags = [`tool:${m?.id ?? "unknown"}`, `team:${opts.user?.team ?? m?.team ?? "unknown"}`, `process:${opts.process}`, ...(opts.user ? [`user:${opts.user.sub}`] : [])];
   const providers = aiProviders().filter((p) => !opts.only || p.kind === opts.only);

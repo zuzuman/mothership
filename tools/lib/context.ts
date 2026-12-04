@@ -48,13 +48,18 @@ export async function links(): Promise<Links> {
 // really write them in the data room: "the fee was meant to be waived", "discount not reflected",
 // "unable to process payment against the current document", "void it please".
 const COMPLAINT = /(complain|refund|duplicate charge|charged twice|billed twice|cancel|lawyer|unacceptable|third time)/i;
-const DISPUTE = /(dispute|waive[ds]?\b|not (been )?(reflected|applied)|unable to (process|pay)|can(no|')t pay|won'?t pay|will not pay|not paying|on hold until|(put|placed) (it|this|the whole thing|payment|the invoice) on hold|corrected (version|invoice)|revised invoice|re-?issue|void (it|this|the invoice)|overcharg|charged twice|billed twice|duplicate charge|wrong (amount|price|seat count|invoice|plan)|incorrect (invoice|amount|charge)|chargeback)/i;
+const DISPUTE = /(dispute|waive[ds]?\b|not (been )?(reflected|applied)|unable to (process|pay)|can(no|')t pay|won'?t pay|will not pay|not paying|on hold until|(put|placed) (it|this|the whole thing|payment|the invoice) on hold|corrected (version|invoice)|revised invoice|re-?issue|void (it|this|the invoice)|overcharg|charged twice|billed twice|duplicate charge|wrong (amount|price|seat count|invoice|plan)|incorrect (invoice|amount|charge)|chargeback|contest(ing|ed)? (the|this|a|our) (charge|invoice|payment)|refund[^.]{0,60}\b(still|not|never|haven'?t)\b|\b(still|never|haven'?t|not)\b[^.]{0,40}\brefund)/i;
 // Escalations: what the SLA policy sends to the Head of Support, plus anything an auditor or regulator is asking about.
 const ESCALATION = /(lawyer|legal action|solicitor|regulator|auditor|data (breach|protection)|gdpr|chargeback|cancel+ation|cancel (our|the) (contract|subscription|account)|terminate)/i;
 const textOf = (t: Ticket) => `${t.subject} ${t.description}`;
 export const isOpen = (t: Ticket) => !/solved|closed/i.test(t.status);
 export const isDispute = (t: Ticket) => DISPUTE.test(textOf(t));
 export const isComplaint = (t: Ticket) => COMPLAINT.test(textOf(t)) || DISPUTE.test(textOf(t));
+// Legal action, a regulator or a chargeback: still live after the ticket is closed (the bank or regulator case runs on).
+const LEGAL = /(lawyer|attorney|legal action|solicitor|regulator|ombudsman|consumer (affairs|protection)|attorney general|trading standards|better business bureau|charge-?back|contest(ing|ed)? the charge|disput\w* (the )?charges? with (my|our) (bank|card)|small claims)/i;
+/** Legal, regulator or chargeback: the SLA policy sends these to the Head of Support, and finance doesn't chase
+ *  whatever the ticket's status. (Auditor questions and cancellations count only while open: see isEscalation.) */
+export const isSensitive = (t: Ticket) => LEGAL.test(textOf(t));
 /** An open ticket the policy treats as an escalation: legal/regulator/auditor words, urgent, or a high-priority bug or billing ticket. */
 export const isEscalation = (t: Ticket) => isOpen(t) && (ESCALATION.test(textOf(t)) || /urgent/i.test(t.priority) || (/high/i.test(t.priority) && /bug|billing/i.test(t.category)));
 /** Invoice numbers a ticket quotes (INV-25730, "invoice 25730"). */

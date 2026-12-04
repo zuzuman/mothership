@@ -6,10 +6,10 @@
 import { holders } from "../lib/owners.js";
 import { z } from "zod";
 import { daysBetween } from "../lib/clock.js";
-import { customerContext, invoicesQuoted, isDispute, isEscalation, isOpen, links } from "../lib/context.js";
+import { customerContext, invoicesQuoted, isDispute, isEscalation, isOpen, isSensitive, links } from "../lib/context.js";
 import { data, type Hub } from "../lib/data/hub.js";
 import type { Contact, Invoice, Ticket } from "../lib/data/schema.js";
-import { aiJson, writtenBy } from "../lib/llm.js";
+import { aiJson, TICKET_AI_OFF, ticketTextToAi, writtenBy } from "../lib/llm.js";
 import { cfg } from "../lib/platform.js";
 import { resolver } from "../lib/resolver.js";
 import { getRecords, putRecord } from "../lib/store.js";
@@ -42,16 +42,27 @@ export interface TicketLabel { ticket_id: string; label: "dispute" | "escalation
 export const ticketLabels = async () => new Map((await getRecords<TicketLabel>(TOOL, "ticket-label")).map((l) => [l.ticket_id, l]));
 
 /** Why this invoice must not be chased today, from the customer's open tickets. */
-function ticketHold(inv: Invoice, open: Ticket[], ai: Map<string, TicketLabel>) {
-  // 1. A ticket that quotes this invoice is always a hold: the customer is talking about it.
-  for (const t of open) if (invoicesQuoted(t).includes(inv.invoice_id)) return { kind: "dispute" as const, ticket: t, why: `Open ticket ${t.ticket_id} is about this invoice: "${t.subject}"` };
-  // 2. What AI read in the tickets (when someone has run it), then the rules.
-  for (const t of open) {
+// Every ticket counts, not only open ones: agents mark a dispute "solved" while the invoice stays unpaid, and a
+// closed chargeback or regulator complaint still stops a reminder. Closed ones count from the invoice's issue date
+// (a complaint older than the invoice can't be about it), except legal, regulator and chargeback tickets, which always do.
+const where = (t: Ticket) => (isOpen(t) ? `Open ticket ${t.ticket_id}` : `Ticket ${t.ticket_id} (marked ${t.status.toLowerCase()}, invoice still unpaid)`);
+function ticketHold(inv: Invoice, tickets: Ticket[], ai: Map<string, TicketLabel>) {
+  // 1. A ticket that quotes this invoice is always a hold, open or not: the customer is talking about it.
+  for (const t of tickets) if (invoicesQuoted(t).includes(inv.invoice_id)) return { kind: "dispute" as const, ticket: t, why: `${where(t)} is about this invoice: "${t.subject}"` };
+  // 2. Legal, regulator or chargeback, whatever the status: the Head of Support's, and the account manager decides.
+  for (const t of tickets) {
+    if (ai.get(t.ticket_id)?.label === "unrelated" && !isSensitive(t)) continue;
+    if (isSensitive(t)) return { kind: "escalation" as const, ticket: t, why: `${where(t)} mentions legal action, a regulator or a chargeback: "${t.subject}"` };
+  }
+  // 3. What AI read in the tickets (when it may and someone ran it), then the rules.
+  for (const t of tickets) {
+    const counts = isOpen(t) || (t.created_at || "").slice(0, 10) >= (inv.issue_date || "");
+    if (!counts) continue;
     const quoted = invoicesQuoted(t), label = ai.get(t.ticket_id);
     if (label?.label === "unrelated" || (quoted.length && (label?.label === "dispute" || isDispute(t)))) continue; // unrelated, or about a different invoice
-    if (label?.label === "dispute") return { kind: "dispute" as const, ticket: t, why: `Open ticket ${t.ticket_id} disputes a bill (${label.by}): "${label.quote || t.subject}"` };
-    if (label?.label === "escalation") return { kind: "escalation" as const, ticket: t, why: `Open escalation ${t.ticket_id} (${label.by}): "${label.quote || t.subject}"` };
-    if (!label && isDispute(t)) return { kind: "dispute" as const, ticket: t, why: `Open ticket ${t.ticket_id} reads like a billing dispute: "${t.subject}"` };
+    if (label?.label === "dispute") return { kind: "dispute" as const, ticket: t, why: `${where(t)} disputes a bill (${label.by}): "${label.quote || t.subject}"` };
+    if (label?.label === "escalation") return { kind: "escalation" as const, ticket: t, why: `${where(t)} is an escalation (${label.by}): "${label.quote || t.subject}"` };
+    if (!label && isDispute(t)) return { kind: "dispute" as const, ticket: t, why: `${where(t)} reads like a billing dispute: "${t.subject}"` };
     if (!label && isEscalation(t)) return { kind: "escalation" as const, ticket: t, why: `Open escalation ${t.ticket_id} (${t.priority} ${t.category || "ticket"}): "${t.subject}"` };
   }
   return null;
@@ -98,8 +109,9 @@ export async function collectionsQueue() {
     if (!cardFailed && dpd < 0 && /card/i.test(inv.payment_method || c?.payment_method || "")) continue; // card invoices are charged on the invoice date: no courtesy note
     const stage = stageFor(p, dpd, cardFailed);
     if (stage === "wait" && dpd < 0) continue;
-    const openTickets = L.ticketsOf(inv.customer_id).filter(isOpen);
-    const hold = ticketHold(inv, openTickets, ai);
+    const tickets = [...L.ticketsOf(inv.customer_id)].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const openTickets = tickets.filter(isOpen);
+    const hold = ticketHold(inv, tickets, ai);
     const cash = inFlight.get(inv.invoice_id);
     const { contact, left } = billingContact(hub, inv.customer_id);
     const isTop = top.has(inv.customer_id);
@@ -107,7 +119,7 @@ export async function collectionsQueue() {
     const needs: string[] = [];
     let lane: Lane;
     if (cash) { lane = "cash"; reasons.push(cash.why); }
-    else if (hold) { lane = "hold"; reasons.push(hold.why, hold.kind === "dispute" ? "Policy: don't chase a disputed invoice until the account manager says so" : "Policy: don't chase a customer with an open escalation until the account manager says so"); }
+    else if (hold) { lane = "hold"; reasons.push(hold.why, hold.kind === "dispute" ? "Policy: don't chase a disputed invoice until the account manager says so" : "Policy: don't chase a customer with an escalation until the account manager says so"); }
     else if (stage === "wait") { lane = "scheduled"; reasons.push(`${dpd} days late: first reminder at ${p.reminderDays[0]} days`); }
     else {
       if (isTop) needs.push(`one of the ${p.topAccounts} largest accounts: a person reads it first`);
@@ -141,7 +153,7 @@ export async function collectionsQueue() {
       // The policy's days, so the screen draws the path the policy document sets (a changed document moves it).
       policy_days: { courtesy: p.courtesyDaysBefore, reminders: p.reminderDays, escalate: p.escalateDays },
       billing_contact: contact ? `${contact.name} <${contact.email}>` : "", contact_stale: !contact, contacts_left: left.map((x) => `${x.name} <${x.email}>`),
-      draft_subject: subject, draft_body: body, template: tplNote, open_tickets: openTickets.length,
+      draft_subject: subject, draft_body: body, template: tplNote, open_tickets: openTickets.length, tickets_checked: tickets.length,
     });
   }
   const order: Record<Lane, number> = { person: 0, hold: 1, cash: 2, batch: 3, scheduled: 4 };
@@ -153,19 +165,19 @@ export type QueueRow = Awaited<ReturnType<typeof collectionsQueue>>[number];
 const Draft = z.object({ subject: z.string(), body: z.string() });
 const Label = z.object({ items: z.array(z.object({ ticket_id: z.string(), label: z.enum(["dispute", "escalation", "unrelated"]), quote: z.string().default("") })).default([]) });
 
-/** AI reads the open tickets of customers who owe money: dispute, escalation or unrelated, with the words that decide it. */
+/** AI reads the tickets (open or closed) of customers who owe money: dispute, escalation or unrelated, with the words that decide it. */
 export async function classifyTickets(user: any, limit = 40) {
-  if (String(process.env.AI_TICKETS ?? "").toLowerCase() === "off") return { labelled: 0, skipped: "AI_TICKETS=off (no data processing agreement for ticket text yet): rules only" };
+  if (!ticketTextToAi()) return { labelled: 0, skipped: `${TICKET_AI_OFF}: rules only` };
   const hub = await data();
   const L = await links();
   const owing = new Set(hub.invoices.filter((i) => /open|overdue|payment_failed/i.test(i.status)).map((i) => i.customer_id));
   const done = await ticketLabels();
-  const todo = [...owing].flatMap((id) => L.ticketsOf(id).filter(isOpen)).filter((t) => !done.has(t.ticket_id)).slice(0, limit);
+  const todo = [...owing].flatMap((id) => L.ticketsOf(id)).filter((t) => !done.has(t.ticket_id)).slice(0, limit);
   if (!todo.length) return { labelled: 0 };
   const res = await aiJson({
     process: "FIN-1", user, schema: Label, maxTokens: 3000,
-    system: "You help an accounts-receivable team decide which customers must not be chased. For each support ticket, answer: 'dispute' if the customer disputes or questions an invoice, a charge, a price, a discount, a fee or says they won't or can't pay it; 'escalation' if it is a serious open problem an account manager must handle first (legal, regulator, auditor, data loss, a bug stopping them from billing or paying, threats to cancel); otherwise 'unrelated' (how-to questions, feature requests, settings). Quote at most 15 words from the ticket that decide it.",
-    input: todo.map((t) => ({ ticket_id: t.ticket_id, subject: t.subject, body: t.description.slice(0, 1200), category_tag: t.category, priority: t.priority })),
+    system: "You help an accounts-receivable team decide which customers must not be chased. For each support ticket, answer: 'dispute' if the customer disputes or questions an invoice, a charge, a price, a discount, a fee or says they won't or can't pay it; 'escalation' if it is a serious problem an account manager must handle first, even when the ticket is closed (legal, regulator, auditor, data loss, a bug stopping them from billing or paying, threats to cancel); otherwise 'unrelated' (how-to questions, feature requests, settings). Quote at most 15 words from the ticket that decide it.",
+    input: todo.map((t) => ({ ticket_id: t.ticket_id, status: t.status, created_at: t.created_at.slice(0, 10), subject: t.subject, body: t.description.slice(0, 1200), category_tag: t.category, priority: t.priority })),
     fallback: () => ({ items: [] }),
   });
   const by = writtenBy(res);
@@ -181,8 +193,9 @@ export const fin1: ProcessDef = {
     { key: "fin1_sender", label: "FIN-1: reminders are signed by", type: "text", help: "Empty = the AR Specialist in HR." },
     { key: "fin1_pay_link", label: "FIN-1: payment link ({invoice} = invoice number)", type: "text", default: "https://billing.ledgerline.com/pay/{invoice}" },
     { key: "fin1_batch_mode", label: "FIN-1: routine reminders", type: "select", options: ["approve", "auto"], default: "approve" },
+    { key: "fin1_heads_up_cutoff", label: "FIN-1: account managers can stop a reminder until (HH:MM)", type: "text", default: "12:00", help: "They are told at the daily run; approved reminders go out after this time (DATA_TIMEZONE). Told after it, they have until the next day's." },
   ],
-  policies: [{ method: "PATCH", path: "/decisions/FIN-1/*", roles: ["admin", "lead", "member"] }, { method: "POST", path: "/fin1/run", roles: ["admin", "lead", "member", "platform"] }],
+  policies: [{ method: "PATCH", path: "/decisions/FIN-1/*", roles: ["admin", "lead", "member"] }, { method: "POST", path: "/fin1/run", roles: ["admin", "lead", "member", "platform"] }, { method: "POST", path: "/fin1/batch/release", roles: ["admin", "lead", "member", "platform"] }],
   sections: [
     { type: "kpis", source: "/fin1/summary", items: [
       { key: "overdue_amount", label: "Past due in the ledger", format: "currency" },
@@ -199,7 +212,7 @@ export const fin1: ProcessDef = {
       columns: [{ key: "invoice_id", label: "Invoice", format: "code" }, { key: "customer_name", label: "Customer", truncate: true }, { key: "amount", label: "Amount", format: "currency" }, { key: "days_past_due", label: "Days late", format: "number" }, { key: "action", label: "Next step" }, decisionColumn],
       detail: { title: "{invoice_id} · {customer_name}", blocks: [{ path: "", fields: ["customer_name", "plan", "owner", "amount", "due_date", "days_past_due", "stage", "action", "billing_contact", "open_tickets", "template", "decision"] }, { title: "Why", path: "reasons" }, { title: "Draft", path: "draft_body", format: "text" }] },
     },
-    { type: "action", title: "Run the daily run now", label: "Run now", description: "Posts the cash the matcher is sure of, reads open tickets, and prepares today's batch. Runs by itself at DAILY_RUN_AT.", method: "POST", path: "/fin1/run" },
+    { type: "action", title: "Run the daily run now", label: "Run now", description: "Posts the cash the matcher is sure of, reads every ticket of customers who owe (open or closed), prepares today's batch and tells each account manager what will go to their accounts after the cut-off. Runs by itself at DAILY_RUN_AT.", method: "POST", path: "/fin1/run" },
   ],
   register(app, ctx) {
     app.get("/fin1/queue", async (c) => {

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { customerContext } from "../lib/context.js";
 import { data } from "../lib/data/hub.js";
 import { health } from "../lib/health.js";
-import { aiJson, writtenBy } from "../lib/llm.js";
+import { aiJson, ticketTextToAi, writtenBy } from "../lib/llm.js";
 import type { ToolEnv } from "../lib/platform.js";
 import { cluster, keywords } from "../lib/text.js";
 import { memo } from "../lib/tool.js";
@@ -37,7 +37,7 @@ export function csRoutes(app: Hono<ToolEnv>) {
     const res = await aiJson({
       process: "CS-3", user: c.get("user"), schema: SavePlan, maxTokens: 700,
       system: "You are a customer success lead. From the health score reasons and the account record, say in up to five lines why this customer might leave, give up to four concrete actions for the next 30 days (owner and timing in each), and write a short, warm note to the customer's main contact that offers help without mentioning internal scores.",
-      input: { health: h, customer: cx.customer, usage: cx.usage, support: { open_tickets: cx.support.open_tickets.map((t: any) => t.subject), open_complaint: cx.support.open_complaint }, money: { overdue: cx.money.overdue.length }, nps: cx.nps.latest },
+      input: { health: h, customer: cx.customer, usage: cx.usage, support: { open_tickets: ticketTextToAi() ? cx.support.open_tickets.map((t: any) => t.subject) : cx.support.open_tickets.length, open_complaint: cx.support.open_complaint }, money: { overdue: cx.money.overdue.length }, nps: cx.nps.latest },
       fallback: () => ({ why: h.reasons.filter((r: any) => r.points < 0).map((r: any) => r.detail).slice(0, 5), plan: ["Account owner calls the main contact this week", "Review seat use and offer a training session", "Resolve open tickets before the next check-in"], message: `Hi,\n\nI wanted to check in and see how the team is getting on with Ledgerline. Could we find 30 minutes this week to go through anything that's slowing you down?` }),
     });
     return c.json({ ...res.data, written_by: writtenBy(res) });

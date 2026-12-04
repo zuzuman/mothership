@@ -29,6 +29,7 @@ describe("SUP-1 triage v2", () => {
     expect(routeGroup("outage")).toBe("technical");
   });
   it("routes by the AI category once AI has read the ticket", async () => {
+    process.env.AI_TICKETS = "on"; // legal has approved the data processing agreement
     process.env.ANTHROPIC_API_KEY = "sk-ant-test";
     delete process.env.AI_PROVIDER;
     vi.stubGlobal("fetch", vi.fn(async (_u: string, init: any) => {
@@ -42,6 +43,7 @@ describe("SUP-1 triage v2", () => {
     const ai = q.filter((t) => t.category_source === "AI");
     expect(ai.length).toBe(5);
     expect(ai.every((t) => t.category === "bug" && /technical|Dev|Malhotra/i.test(t.route_to) || t.sensitive)).toBe(true);
+    delete process.env.AI_TICKETS;
   });
 });
 
@@ -107,6 +109,7 @@ describe("tickets the help centre already answers, and the explanation", () => {
     expect(item.reasons[0]).toMatch(/Ethan Finch replied on 2026-10-02 12:42 .*waiting for the customer/);
   });
   it("explains from the evidence: today, what was already done, the help articles; corrections first", async () => {
+    process.env.AI_TICKETS = "on"; // legal has approved the data processing agreement
     process.env.ANTHROPIC_API_KEY = "sk-ant-test";
     delete process.env.AI_PROVIDER;
     let input: any = null;
@@ -122,6 +125,7 @@ describe("tickets the help centre already answers, and the explanation", () => {
     expect(input.evidence.ticket).toMatchObject({ waiting_for_customer: true, first_reply_at: "2026-10-02 12:42", days_since_first_reply: 29 });
     expect(r.body.blocks[0]).toEqual({ title: "Correction", text: expect.stringMatching(/how-to/) });
     expect(r.body.ai).toBe(true);
+    delete process.env.AI_TICKETS;
   });
   it("uses rules only when ticket text may not go to AI, and still corrects the category", async () => {
     process.env.AI_TICKETS = "off";
